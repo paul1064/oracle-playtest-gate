@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Oracle Playtest &amp; State-Graph Inspector</title>
+  <style>
+    :root {
+      --bg-primary: var(--color-background-primary, #0b1120);
+      --bg-secondary: var(--color-background-secondary, #111827);
+      --bg-tertiary: var(--color-background-tertiary, #1e293b);
+      --text-primary: var(--color-text-primary, #f8fafc);
+      --text-secondary: var(--color-text-secondary, #94a3b8);
+      --border-primary: var(--color-border-primary, #334155);
+      --accent: #38bdf8;
+      --goal: #10b981;
+      --trap: #ef4444;
+      --decoy: #f59e0b;
+      --font: var(--font-sans, system-ui, -apple-system, sans-serif);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font);
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-primary);
+    }
+    .title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-primary);
+    }
+    .badge.pass { color: var(--goal); border-color: var(--goal); }
+    .badge.fail { color: var(--trap); border-color: var(--trap); }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .kpi-label { color: var(--text-secondary); font-size: 11px; margin-bottom: 4px; }
+    .kpi-val { font-size: 18px; font-weight: 700; font-family: ui-monospace, monospace; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; user-select: none; }
+    .tab-btn {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--text-primary);
+      border-color: var(--accent);
+      background: var(--bg-tertiary);
+    }
+    #graph-wrap {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-primary);
+      border-radius: 8px;
+      padding: 8px;
+      overflow-x: auto;
+    }
+    .node-detail {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--bg-tertiary);
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+    }
+    .finding-row {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-primary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .finding-row:last-child { border-bottom: none; }
+    .sev { font-weight: 700; font-size: 11px; padding: 1px 6px; border-radius: 4px; }
+    .sev-HOCH { background: rgba(239,68,68,0.2); color: var(--trap); }
+    .sev-MITTEL { background: rgba(245,158,11,0.2); color: var(--decoy); }
+    .sev-NIEDRIG { background: rgba(56,189,248,0.2); color: var(--accent); }
+    .toolbar { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+    .action-btn {
+      background: var(--accent);
+      color: #020617;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">
+      <span>Oracle Playtest &amp; Trap Gate</span>
+      <span id="verdict-badge" class="badge pass">READY</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="tab-btn active" id="tab-graph-btn" aria-label="State Graph View" title="State Graph View">State Graph</button>
+      <button class="tab-btn" id="tab-playtest-btn" aria-label="Fresh-Eyes Findings" title="Fresh-Eyes Findings">UX Findings</button>
+      <button class="tab-btn" id="tab-triad-btn" aria-label="Sovereign Triad Gate" title="Sovereign Triad Gate">SI-Algo Gate</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="card"><div class="kpi-label">Visited States</div><div class="kpi-val" id="kpi-states">0</div></div>
+    <div class="card"><div class="kpi-label">Traps / Decoys</div><div class="kpi-val" id="kpi-traps">0 / 0</div></div>
+    <div class="card"><div class="kpi-label">UX Findings (High)</div><div class="kpi-val" id="kpi-ux">0 (0)</div></div>
+    <div class="card"><div class="kpi-label">Sovereign Integral</div><div class="kpi-val" id="kpi-si">0.00</div></div>
+  </div>
+
+  <section id="panel-graph">
+    <div id="graph-wrap">
+      <svg id="state-svg" width="680" height="230" viewBox="0 0 680 230" role="img" aria-label="Oracle State Space Graph"></svg>
+    </div>
+    <div class="node-detail" id="node-detail">Click any node in the state graph to inspect its action path, traps, or goal proof.</div>
+  </section>
+
+  <section id="panel-playtest" style="display:none">
+    <div class="card" id="findings-list">No UX findings loaded yet.</div>
+  </section>
+
+  <section id="panel-triad" style="display:none">
+    <div class="card" id="triad-summary">Run <code>si_triad_gate</code> or click Demo Run below.</div>
+  </section>
+
+  <div class="toolbar">
+    <button class="action-btn" id="btn-rerun" aria-label="Run Live Demo Exploration" title="Run Live Demo Exploration">Run Demo Vault &amp; Playtest</button>
+    <span style="color:var(--text-secondary);font-size:11px" id="status-line">MCP App SEP-1865 connected</span>
+  </div>
+
+  <script>
+    (function () {
+      let state = {
+        exploration: {
+          found: true,
+          visitedCount: 7,
+          traps: [{ action: "side-door", reason: "Infinite loop without reward", path: ["side-door"], count: 2 }],
+          decoys: [{ action: "open", reason: "Lobby decoy before code entered", path: ["open"], count: 1 }],
+          goals: [{ path: ["left", "left", "right", "left", "open"], note: "Vault unlocked" }],
+          nodes: [
+            { id: "n0", parentId: null, action: null, depth: 0, kind: "explore", label: "START" },
+            { id: "n1", parentId: "n0", action: "side-door", depth: 1, kind: "trap", label: "Infinite loop trap" },
+            { id: "n2", parentId: "n0", action: "open", depth: 1, kind: "decoy", label: "Lobby decoy" },
+            { id: "n3", parentId: "n0", action: "left", depth: 1, kind: "explore", label: "Click 1/4" },
+            { id: "n4", parentId: "n3", action: "left", depth: 2, kind: "explore", label: "Click 2/4" },
+            { id: "n5", parentId: "n4", action: "right", depth: 3, kind: "explore", label: "Click 3/4" },
+            { id: "n6", parentId: "n5", action: "left", depth: 4, kind: "explore", label: "Click 4/4" },
+            { id: "n7", parentId: "n6", action: "open", depth: 5, kind: "goal", label: "Vault unlocked" }
+          ]
+        },
+        findings: [],
+        triad: { sovereign_integral: 0.91, decision: "SOVEREIGN_COMMIT", triad: { triad_score: 0.9, collusion_detected: false }, temporal: { brier_delta: 0.14, goodhart_drift: 0.02 } }
+      };
+
+      const COLORS = { explore: "#38bdf8", goal: "#10b981", trap: "#ef4444", decoy: "#f59e0b" };
+
+      function applyHostVariables(vars) {
+        if (!vars || typeof vars !== "object") return;
+        for (const [k, v] of Object.entries(vars)) {
+          if (k.startsWith("--") && typeof v === "string") {
+            document.documentElement.style.setProperty(k, v);
+          }
+        }
+      }
+
+      function renderGraph() {
+        const svg = document.getElementById("state-svg");
+        const exp = state.exploration || { nodes: [], traps: [], decoys: [], visitedCount: 0 };
+        const nodes = (exp.nodes || []).slice(0, 40);
+        const byDepth = new Map();
+        for (const n of nodes) {
+          const arr = byDepth.get(n.depth) || [];
+          arr.push(n);
+          byDepth.set(n.depth, arr);
+        }
+        const maxD = Math.max(1, ...byDepth.keys());
+        const coords = new Map();
+        for (const [d, list] of byDepth.entries()) {
+          const x = 50 + Math.round((d / maxD) * 580);
+          list.forEach((n, idx) => {
+            const y = Math.round(((idx + 1) / (list.length + 1)) * 210);
+            coords.set(n.id, { x, y, node: n });
+          });
+        }
+        let html = "";
+        for (const { x, y, node } of coords.values()) {
+          if (node.parentId && coords.has(node.parentId)) {
+            const p = coords.get(node.parentId);
+            html += `<line x1="${p.x}" y1="${p.y}" x2="${x}" y2="${y}" stroke="#334155" stroke-width="1.5"/>`;
+          }
+        }
+        for (const { x, y, node } of coords.values()) {
+          const fill = COLORS[node.kind] || COLORS.explore;
+          const shortLbl = String(node.action || node.label || node.id).slice(0, 14);
+          html += `<g class="g-node" data-id="${node.id}" style="cursor:pointer">
+            <circle cx="${x}" cy="${y}" r="11" fill="${fill}" stroke="#0f172a" stroke-width="2"/>
+            <text x="${x}" y="${y + 23}" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="ui-monospace, monospace">${shortLbl.replace(/[<>&"]/g, "")}</text>
+          </g>`;
+        }
+        svg.innerHTML = html;
+        svg.querySelectorAll(".g-node").forEach((el) => {
+          el.addEventListener("click", () => {
+            const c = coords.get(el.getAttribute("data-id"));
+            if (!c) return;
+            const n = c.node;
+            document.getElementById("node-detail").textContent =
+              `[${n.kind.toUpperCase()}] depth=${n.depth} action=${n.action || "ROOT"} -> ${n.label}`;
+          });
+        });
+      }
+
+      function renderFindings() {
+        const box = document.getElementById("findings-list");
+        const list = state.findings || [];
+        if (!list.length) {
+          box.innerHTML = `<div style="color:var(--goal);font-weight:600">0 Fresh-Eyes UX findings — interface passed clean!</div>`;
+          return;
+        }
+        box.innerHTML = list.map((f) => `
+          <div class="finding-row">
+            <div><span class="sev sev-${f.severity}">${f.severity}</span> <strong>${f.file}:${f.line}</strong> <code>${f.id}</code></div>
+            <div>${f.observation}</div>
+            <div style="color:var(--text-secondary)">Fix: ${f.fix}</div>
+          </div>
+        `).join("");
+      }
+
+      function renderTriad() {
+        const box = document.getElementById("triad-summary");
+        const t = state.triad;
+        if (!t) return;
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <strong>Decision: ${t.decision}</strong>
+            <span>Integral: <code>${t.sovereign_integral}</code></span>
+          </div>
+          <div style="color:var(--text-secondary)">
+            Triad Score: ${t.triad?.triad_score ?? "n/a"} | Collusion: ${t.triad?.collusion_detected ? "DETECTED" : "None"} |
+            Brier Delta: ${t.temporal?.brier_delta ?? 0} | Goodhart Drift: ${t.temporal?.goodhart_drift ?? 0}
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        const exp = state.exploration || {};
+        const findings = state.findings || [];
+        const high = findings.filter((f) => f.severity === "HOCH").length;
+        document.getElementById("kpi-states").textContent = String(exp.visitedCount ?? 0);
+        document.getElementById("kpi-traps").textContent = `${(exp.traps || []).length} / ${(exp.decoys || []).length}`;
+        document.getElementById("kpi-ux").textContent = `${findings.length} (${high})`;
+        document.getElementById("kpi-si").textContent = state.triad ? String(state.triad.sovereign_integral) : "n/a";
+
+        const badge = document.getElementById("verdict-badge");
+        const ok = high === 0 && (!state.triad || state.triad.decision !== "VETO_REJECT");
+        badge.textContent = ok ? "GATE PASS" : "ACTION NEEDED";
+        badge.className = "badge " + (ok ? "pass" : "fail");
+
+        renderGraph();
+        renderFindings();
+        renderTriad();
+        reportSize();
+      }
+
+      function switchTab(which) {
+        for (const k of ["graph", "playtest", "triad"]) {
+          document.getElementById("panel-" + k).style.display = k === which ? "block" : "none";
+          document.getElementById("tab-" + k + "-btn").classList.toggle("active", k === which);
+        }
+        reportSize();
+      }
+
+      document.getElementById("tab-graph-btn").onclick = () => switchTab("graph");
+      document.getElementById("tab-playtest-btn").onclick = () => switchTab("playtest");
+      document.getElementById("tab-triad-btn").onclick = () => switchTab("triad");
+
+      // SEP-1865 MCP Apps JSON-RPC postMessage bridge
+      let rpcId = 1;
+      const pending = new Map();
+      function sendRpc(method, params, isNotification) {
+        if (!window.parent || window.parent === window) return Promise.resolve(null);
+        if (isNotification) {
+          window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+          return Promise.resolve(null);
+        }
+        const id = rpcId++;
+        return new Promise((resolve) => {
+          pending.set(id, resolve);
+          window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+        });
+      }
+
+      function reportSize() {
+        sendRpc("ui/notifications/size-changed", { height: Math.min(760, document.body.scrollHeight + 24) }, true);
+      }
+
+      window.addEventListener("message", (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.jsonrpc !== "2.0") return;
+        if (msg.id && pending.has(msg.id)) {
+          const fn = pending.get(msg.id);
+          pending.delete(msg.id);
+          fn(msg.result);
+          return;
+        }
+        if (msg.method === "ping") {
+          window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+          return;
+        }
+        if (msg.method === "ui/notifications/host-context-changed") {
+          applyHostVariables(msg.params?.styles?.variables);
+        }
+        if (msg.method === "ui/notifications/tool-result") {
+          const sc = msg.params?.structuredContent;
+          if (sc) {
+            if (sc.exploration) state.exploration = sc.exploration;
+            if (Array.isArray(sc.findings)) state.findings = sc.findings;
+            if (sc.triad) state.triad = sc.triad;
+            if (sc.activePanel) switchTab(sc.activePanel);
+            renderAll();
+          }
+        }
+      });
+
+      document.getElementById("btn-rerun").addEventListener("click", async () => {
+        document.getElementById("status-line").textContent = "Running open_playtest_inspector...";
+        const res = await sendRpc("tools/call", { name: "open_playtest_inspector", arguments: { includeSampleBugs: true } }, false);
+        if (res?.structuredContent) {
+          state = { ...state, ...res.structuredContent };
+          renderAll();
+          document.getElementById("status-line").textContent = "Updated from MCP server";
+        } else {
+          state.findings = [
+            { severity: "HOCH", id: "dead-link", file: "demo.html", line: 4, observation: "href='#' dead-end trigger", fix: "Set real target URL" },
+            { severity: "MITTEL", id: "terminal-focus-loss", file: "demo.html", line: 1, observation: "Terminal lacks getSelection() focus guard", fix: "Focus input when selection is empty" }
+          ];
+          switchTab("playtest");
+          renderAll();
+          document.getElementById("status-line").textContent = "Rendered local demo audit";
+        }
+      });
+
+      renderAll();
+      sendRpc("ui/initialize", {
+        protocolVersion: "2025-06-18",
+        appInfo: { name: "Oracle Playtest Gate", version: "1.0.0" },
+        appCapabilities: {}
+      }, false).then((initRes) => {
+        applyHostVariables(initRes?.hostContext?.styles?.variables);
+        sendRpc("ui/notifications/initialized", {}, true);
+        reportSize();
+      });
+    })();
+  </script>
+</body>
+</html>

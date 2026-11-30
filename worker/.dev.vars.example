@@ -1,0 +1,13 @@
+# Copy to worker/.dev.vars for local Wrangler testing (NEVER commit .dev.vars)
+# Human SaaS Rail (€19/mo Stripe Subscription + Bearer License Secret)
+STRIPE_SECRET_KEY=sk_test_replace_with_stripe_secret_key
+STRIPE_PRICE_ID_EUR19=price_replace_with_19eur_monthly_id
+STRIPE_CHECKOUT_SUCCESS_URL=https://example.com/billing/success
+STRIPE_CHECKOUT_CANCEL_URL=https://example.com/billing/cancel
+PLAYTEST_SUBSCRIPTION_SECRET=replace_with_32_byte_random_license_secret
+
+# Autonomous Machine Rail (HTTP 402 x402 USDC & Stripe MPP $0.02/audit)
+X402_RECEIVER_ADDRESS=0x0000000000000000000000000000000000000000
+X402_NETWORK=base-mainnet
+X402_VERIFIER_SECRET=replace_with_x402_facilitator_hmac_secret
+STRIPE_MPP_VERIFIER_SECRET=replace_with_stripe_mpp_hmac_secret

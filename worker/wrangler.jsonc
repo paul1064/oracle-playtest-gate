@@ -1,0 +1,14 @@
+{
+  "name": "oracle-playtest-gate-edge",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-03-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  }
+}

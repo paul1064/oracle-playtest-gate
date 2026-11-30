@@ -1,0 +1,40 @@
+{
+  "name": "oracle-playtest-gate",
+  "version": "1.0.0",
+  "description": "Zero-dependency Stateful Fresh-Eyes UX Playtest Linter, 710k-nodes/s Oracle BFS/A* Trap Detector, Brier-Calibrated Sovereign Triad CI Gate, MCP App & Dual-Rail x402/Stripe Cloudflare Worker.",
+  "license": "MIT",
+  "author": "paul1064 <paul1064@users.noreply.github.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/paul1064/oracle-playtest-gate.git"
+  },
+  "homepage": "https://nobis23.gumroad.com",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "bin": {
+    "oracle-playtest-gate": "./bin/oracle-playtest-gate.mjs",
+    "opg": "./bin/oracle-playtest-gate.mjs",
+    "oracle-playtest-mcp": "./src/mcp-server.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint:skills": "node src/skill-linter.mjs skills",
+    "start": "node src/mcp-server.mjs",
+    "cli": "node bin/oracle-playtest-gate.mjs"
+  },
+  "keywords": [
+    "agent-skills",
+    "mcp",
+    "mcp-apps",
+    "playtest",
+    "ux-audit",
+    "bfs-oracle",
+    "brier-score",
+    "ci-gate",
+    "cloudflare-workers",
+    "x402"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

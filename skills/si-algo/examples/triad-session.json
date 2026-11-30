@@ -1,0 +1,42 @@
+{
+  "task": "Evaluate encapsulated release candidate before merging to main",
+  "proposal": {
+    "summary": "Atomic skill release with 100% passing node:test suite, SHA-256 invariant lock, and zero secret findings",
+    "confidence": 0.86,
+    "max_loss": 10,
+    "invariants_ok": true,
+    "domain": "objective"
+  },
+  "critique": [
+    {
+      "id": "syz-1",
+      "severity": "major",
+      "claim": "Could version metadata drift between package.json and SKILL.md?",
+      "evidence": "Manifest sync check in skill-linter.mjs"
+    },
+    {
+      "id": "syz-2",
+      "severity": "minor",
+      "claim": "Verify runtime scaling on 2,500+ JSONL calibration rows",
+      "evidence": "computeTemporalCalibration"
+    }
+  ],
+  "verification": [
+    {
+      "critique_id": "syz-1",
+      "confirmed": false,
+      "reason": "skill-linter.mjs enforces frontmatter, line budgets, and file references with exit 1 on mismatch",
+      "oracle_backed": true
+    },
+    {
+      "critique_id": "syz-2",
+      "confirmed": false,
+      "reason": "Linear O(N) pass over settled entries completes in under 5ms for 2,500 rows",
+      "oracle_backed": true
+    }
+  ],
+  "verifier_meta": {
+    "independent_invariants_ok": true,
+    "human_gate_approved": true
+  }
+}

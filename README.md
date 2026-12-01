@@ -92,7 +92,7 @@ Support open-core development and unlock ready-to-run team templates, multi-agen
 
 - **Oracle Playtest & Sovereign CI Pro Pack (€39)** — Turnkey GitHub Action PR blocking templates, multi-repo `si-algo` governance presets, Playwright + Hallmark visual playtest harnesses, and production Cloudflare `x402`/MPP deployment recipes: **[Get Pro Pack on Gumroad ->](https://nobis23.gumroad.com)**
 - **Das Antigravity Duo — Einsteiger + Yodas Bundle (€24)** — Complete 2-book engineering guide covering clean Antigravity workspaces, custom MCP servers, strict prompt-cache hygiene, parallel subagent isolation, and Syzygos verification gates: **[Get Antigravity Duo (€24) on Gumroad ->](https://nobis23.gumroad.com)**
-- **Full Studio, Engineering & AI Catalog** — Browse all one-page-per-recipe Kitchen handbooks and vaults at **[https://nobis23.gumroad.com](https://nobis23.gumroad.com)**.
+- **Full Studio, Engineering & AI Catalog** — Browse all one-page-per-recipe Kitchen handbooks, VST3 plugins, and live tools at **[https://nobis23-werkstatt.netlify.app/](https://nobis23-werkstatt.netlify.app/)** ([`#buecher`](https://nobis23-werkstatt.netlify.app/#buecher) · [`#forge`](https://nobis23-werkstatt.netlify.app/#forge)), **[THE WONDER ENGINE](https://wonder-engine.paul-live.workers.dev/)**, and **[https://nobis23.gumroad.com](https://nobis23.gumroad.com)**.
 
 ---
 

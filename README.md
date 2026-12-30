@@ -1,3 +1,5 @@
+<p align="center"><img src="./assets/hero.jpg" alt="oracle-playtest-gate Hero" width="100%" /></p>
+
 # Oracle Playtest Gate (`oracle-playtest-gate`)
 
 > **Zero-Dependency Stateful Fresh-Eyes UX QA, 710k-nodes/sec BFS/A* State-Space Trap Explorer, Brier-Calibrated Sovereign Triad CI Gate, SEP-1865 MCP App & Dual-Rail `x402`/Stripe Cloudflare Edge Worker.**

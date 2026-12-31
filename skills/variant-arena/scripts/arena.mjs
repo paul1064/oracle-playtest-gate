@@ -82,7 +82,12 @@ export function runArena({ candidates, rounds = 3, stdoutRegex = null, timeoutMs
 
   const results = state.map((s) => {
     const sorted = [...s.samplesMs].sort((a, b) => a - b);
-    const medianMs = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
+    const mid = Math.floor(sorted.length / 2);
+    const medianMs = !sorted.length
+      ? null
+      : sorted.length % 2
+        ? sorted[mid]
+        : (sorted[mid - 1] + sorted[mid]) / 2;
     const meanMs = sorted.length ? sorted.reduce((a, b) => a + b, 0) / sorted.length : null;
     return {
       name: s.name,

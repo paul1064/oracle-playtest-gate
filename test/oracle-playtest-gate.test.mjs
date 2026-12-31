@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   SelfImproveVault,
@@ -83,7 +83,7 @@ test("2. blind-playtest-audit detects Fresh-Eyes UX traps + anti-slop layout def
 });
 
 test("3. OracleExplorer (BFS/A*, traps, decoys, checkpoints & inlined grid-adapter fixture)", async () => {
-  const toy = await import(new URL(`file://${EXPLORE_EX("toy-adapter.mjs").replace(/\\/g, "/")}`).href);
+  const toy = await import(pathToFileURL(EXPLORE_EX("toy-adapter.mjs")).href);
   const graphRes = await exploreOracle(toy, { maxDepth: 8, maxNodes: 500 });
   assert.equal(graphRes.found, true);
   assert.deepEqual(graphRes.goals[0].path, ["left", "left", "right", "left", "open"]);
@@ -92,7 +92,7 @@ test("3. OracleExplorer (BFS/A*, traps, decoys, checkpoints & inlined grid-adapt
   assert.deepEqual(graphRes.deadActions, ["wait"]);
   assert.ok(graphRes.nodes.some((n) => n.kind === "goal"));
 
-  const game = await import(new URL(`file://${EXPLORE_EX("game-adapter.mjs").replace(/\\/g, "/")}`).href);
+  const game = await import(pathToFileURL(EXPLORE_EX("game-adapter.mjs")).href);
   const astarRes = await explore(game, { mode: "astar", depth: 30 });
   assert.equal(astarRes.goals[0].cost, 15);
 
@@ -154,18 +154,22 @@ test("4. SelfImproveVault enforces SHA-256 constitutional invariants, friction-g
 
 test("5. variant-arena disqualifies fast broken candidates and picks fastest valid candidate", () => {
   const res = runArena({
-    rounds: 2,
+    rounds: 3,
     stdoutRegex: "OK_SIGNAL",
     candidates: [
       { name: "broken-instant", cmd: process.execPath, args: ["-e", "process.exit(1)"] },
       { name: "decoy-no-signal", cmd: process.execPath, args: ["-e", "console.log('wrong')"] },
-      { name: "slow-valid", cmd: process.execPath, args: ["-e", "setTimeout(()=>console.log('OK_SIGNAL'), 80)"] },
+      // Delay must dominate Windows process-spawn jitter; 80ms was smaller than runner variance.
+      { name: "slow-valid", cmd: process.execPath, args: ["-e", "setTimeout(()=>console.log('OK_SIGNAL'), 400)"] },
       { name: "fast-valid", cmd: process.execPath, args: ["-e", "console.log('OK_SIGNAL')"] },
     ],
   });
-  assert.equal(res.winner, "fast-valid");
-  assert.equal(res.results.find((r) => r.name === "broken-instant").passed, false);
-  assert.equal(res.results.find((r) => r.name === "decoy-no-signal").passed, false);
+  const detail = JSON.stringify(res);
+  assert.equal(res.results.find((r) => r.name === "broken-instant").passed, false, detail);
+  assert.equal(res.results.find((r) => r.name === "decoy-no-signal").passed, false, detail);
+  assert.equal(res.results.find((r) => r.name === "slow-valid").passed, true, detail);
+  assert.equal(res.results.find((r) => r.name === "fast-valid").passed, true, detail);
+  assert.equal(res.winner, "fast-valid", detail);
 });
 
 test("6. brier-calibration-loop & si-algo enforce calibration, collusion guard, and read-only adapter safety", async () => {
@@ -311,7 +315,7 @@ test("9. MCP Server tools sorting, SEP-1865 MCP App HTML resource, and stdio JSO
   let buf = "";
   child.stdout.on("data", (chunk) => {
     buf += chunk.toString("utf8");
-    const lines = buf.split("\n");
+    const lines = buf.split(/\r?\n/);
     buf = lines.pop() ?? "";
     for (const l of lines) if (l.trim()) responses.push(JSON.parse(l));
   });

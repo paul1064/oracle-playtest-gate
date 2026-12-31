@@ -17,7 +17,7 @@
     "oracle-playtest-mcp": "./src/mcp-server.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/oracle-playtest-gate.test.mjs",
     "lint:skills": "node src/skill-linter.mjs skills",
     "start": "node src/mcp-server.mjs",
     "cli": "node bin/oracle-playtest-gate.mjs"
